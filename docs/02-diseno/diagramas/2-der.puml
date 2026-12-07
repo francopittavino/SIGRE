@@ -1,0 +1,235 @@
+@startuml 2-der
+' Modelo 2 de la plantilla 03: diagrama entidad-relación (modelo lógico
+' relacional, notación pata de gallo). Se deriva de 1-clases-dominio.puml.
+' Decisiones (sesión 2026-12-07):
+'   - Ubicación: tabla padre UBICACION + UNIDAD / UBICACION_COMPARTIDA (PK = FK).
+'   - Usuario: una sola tabla USUARIO con columna "tipo" (ADMINISTRADOR / RESIDENTE).
+'   - La prioridad final del reclamo se guarda; "comunitario" y "vencido" se derivan.
+'   - Las enumeraciones se guardan como columnas con valores fijos (ver 1b-enumeraciones).
+' Convención: PK subrayada; FK con «FK»; UQ = único; N = admite nulo.
+!include _estilo.iuml
+!pragma layout smetana
+
+$titulo("Diagrama entidad-relación")
+hide circle
+top to bottom direction
+
+' ===================== Usuarios y acceso =====================
+entity USUARIO {
+  <u>id</u>
+  --
+  tipo
+  tipo_documento
+  numero_documento (UQ)
+  nombre
+  apellido
+  telefono
+  email (UQ)
+  contrasena_hash
+  estado
+  fecha_baja (N)
+  motivo_baja (N)
+  id_admin_baja «FK» (N)
+}
+
+entity TOKEN_VERIFICACION {
+  <u>id</u>
+  --
+  id_usuario «FK»
+  tipo
+  token_hash (UQ)
+  fecha_creacion
+  fecha_vencimiento
+  fecha_uso (N)
+  email_nuevo (N)
+}
+
+entity INVITACION {
+  <u>id</u>
+  --
+  id_unidad «FK»
+  id_administrador «FK»
+  id_usuario_generado «FK» (N)
+  email
+  rol
+  propietario_reside
+  token_hash (UQ)
+  fecha_envio
+  fecha_vencimiento
+  estado
+}
+
+' ===================== Espacio =====================
+entity ESPACIO {
+  <u>id</u>
+  --
+  nombre
+  id_administrador «FK»
+}
+
+entity UBICACION {
+  <u>id</u>
+  --
+  id_espacio «FK»
+  tipo_ubicacion
+  descripcion (N)
+  activa
+}
+
+entity UNIDAD {
+  <u>id_ubicacion</u> «FK»
+  --
+  identificador
+  tipo_unidad
+  piso_sector (N)
+  propietario_reside
+}
+
+entity UBICACION_COMPARTIDA {
+  <u>id_ubicacion</u> «FK»
+  --
+  nombre
+  tipo
+}
+
+entity VINCULO_UNIDAD {
+  <u>id</u>
+  --
+  id_usuario «FK»
+  id_unidad «FK»
+  rol
+  fecha_desde
+  fecha_hasta (N)
+}
+
+entity RUBRO {
+  <u>id</u>
+  --
+  id_espacio «FK»
+  nombre
+  tipo
+  descripcion (N)
+  plazo_dias
+  activo
+}
+
+' ===================== Reclamos =====================
+entity RECLAMO {
+  <u>id</u>
+  --
+  numero (UQ)
+  id_autor «FK»
+  id_ubicacion «FK»
+  id_unidad_involucrada «FK» (N)
+  id_rubro «FK» (N)
+  id_rubro_sugerido «FK» (N)
+  titulo
+  descripcion
+  fecha_hora_alta
+  estado
+  es_convivencia
+  prioridad_asignada (N)
+  prioridad
+  fecha_objetivo (N)
+}
+
+entity FOTO {
+  <u>id</u>
+  --
+  id_reclamo «FK»
+  ruta_archivo
+  formato
+  tamano_bytes
+}
+
+entity ADHESION {
+  <u>id_reclamo</u> «FK»
+  <u>id_usuario</u> «FK»
+  --
+  fecha_hora
+  vigente
+}
+
+entity VOTO_RESOLUCION {
+  <u>id_reclamo</u> «FK»
+  <u>id_usuario</u> «FK»
+  --
+  fecha_hora
+  comentario
+  vigente
+}
+
+entity COMENTARIO {
+  <u>id</u>
+  --
+  id_reclamo «FK»
+  id_autor «FK»
+  texto
+  fecha_hora
+  interno
+}
+
+entity REGISTRO_HISTORIAL {
+  <u>id</u>
+  --
+  id_reclamo «FK»
+  id_autor «FK» (N)
+  fecha_hora
+  tipo_evento
+  estado_anterior (N)
+  estado_nuevo (N)
+  detalle (N)
+}
+
+' ===================== Notificaciones =====================
+entity ENVIO_EMAIL {
+  <u>id</u>
+  --
+  id_usuario «FK» (N)
+  id_reclamo «FK» (N)
+  destinatario
+  asunto
+  fecha_hora
+  intentos
+  fecha_ultimo_intento (N)
+  resultado
+}
+
+' ===================== Relaciones =====================
+' Usuarios y acceso
+USUARIO ||--o{ TOKEN_VERIFICACION
+USUARIO |o--o{ USUARIO : da de baja
+USUARIO ||--o{ INVITACION : envía
+USUARIO |o--o| INVITACION : genera
+UNIDAD ||--o{ INVITACION
+
+' Espacio
+USUARIO ||--|| ESPACIO : administra
+ESPACIO ||--o{ UBICACION
+ESPACIO ||--o{ RUBRO
+UBICACION ||--o| UNIDAD
+UBICACION ||--o| UBICACION_COMPARTIDA
+USUARIO ||--o{ VINCULO_UNIDAD
+UNIDAD ||--o{ VINCULO_UNIDAD
+
+' Reclamos
+USUARIO ||--o{ RECLAMO : registra
+UBICACION ||--o{ RECLAMO
+UNIDAD |o--o{ RECLAMO : involucrada
+RUBRO |o--o{ RECLAMO : rubro
+RUBRO |o--o{ RECLAMO : sugerido
+RECLAMO ||--o{ FOTO
+RECLAMO ||--o{ ADHESION
+USUARIO ||--o{ ADHESION
+RECLAMO ||--o{ VOTO_RESOLUCION
+USUARIO ||--o{ VOTO_RESOLUCION
+RECLAMO ||--o{ COMENTARIO
+USUARIO ||--o{ COMENTARIO
+RECLAMO ||--|{ REGISTRO_HISTORIAL
+USUARIO |o--o{ REGISTRO_HISTORIAL
+
+' Notificaciones
+USUARIO |o--o{ ENVIO_EMAIL
+RECLAMO |o--o{ ENVIO_EMAIL
+
+@enduml

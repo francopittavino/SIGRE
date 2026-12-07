@@ -1,0 +1,76 @@
+@startuml 1b-enumeraciones
+' Modelo 1 de la plantilla 03: enumeraciones usadas en el diagrama de clases.
+!include _estilo.iuml
+!pragma layout smetana
+
+$titulo("Diagrama de clases: enumeraciones")
+hide circle
+
+  enum EstadoReclamo {
+  INGRESADO
+  ASIGNADO
+  EN_CURSO
+  ESPERANDO_REPUESTO_TERCERO
+  RESUELTO
+  CERRADO
+  RECHAZADO
+  CANCELADO
+}
+enum Prioridad {
+  BAJA
+  MEDIA
+  ALTA
+  URGENTE
+}
+enum RolUnidad {
+  PROPIETARIO
+  INQUILINO
+}
+enum EstadoUsuario {
+  ACTIVO
+  DADO_DE_BAJA
+}
+enum EstadoInvitacion {
+  PENDIENTE
+  ACEPTADA
+  VENCIDA
+}
+enum TipoRubro {
+  MANTENIMIENTO
+  CONVIVENCIA
+}
+enum TipoUnidad {
+  DEPARTAMENTO
+  CASA
+  HABITACION
+  LOCAL
+  COCHERA
+  OTRO
+}
+enum TipoUbicacionCompartida {
+  AREA_COMUN
+  INSTALACION
+}
+enum TipoDocumento {
+  DNI
+  PASAPORTE
+}
+enum TipoToken {
+  RECUPERACION_CONTRASENA
+  CAMBIO_EMAIL
+}
+enum TipoEvento {
+  ALTA
+  CAMBIO_ESTADO
+  CATEGORIZACION
+  CAMBIO_PRIORIDAD
+  MODIFICACION
+  VOTO_RESOLUCION
+}
+enum ResultadoEnvio {
+  PENDIENTE
+  ENVIADO
+  FALLIDO
+}
+
+@enduml

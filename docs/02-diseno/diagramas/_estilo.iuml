@@ -1,0 +1,83 @@
+' Estilo común de los diagramas de diseño de SIGRE (clases, DER, estados).
+' Se incluye desde cada diagrama con !include _estilo.iuml
+'
+' Identidad visual: paleta de docs/branding/paleta-colores.md, logo en el
+' título (usar $titulo("...") en lugar de title) y pie con el nombre del sistema.
+' Mismos colores que casos-de-uso/diagramas/_estilo.iuml.
+
+' ---------- Paleta SIGRE ----------
+!$petroleo = "#152533"
+!$azul = "#2196F3"
+!$azul_oscuro = "#0D5FB8"
+!$gris_azulado = "#1B2B38"
+!$celeste = "#EEF6FE"
+!$celeste_borde = "#BBDDFB"
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam defaultFontColor $petroleo
+skinparam roundCorner 8
+skinparam nodesep 40
+skinparam ranksep 60
+skinparam ArrowFontSize 10
+skinparam ArrowFontColor $azul_oscuro
+skinparam ArrowColor $petroleo
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+
+skinparam class {
+  BackgroundColor $celeste
+  BorderColor $petroleo
+  BorderThickness 1.2
+  HeaderBackgroundColor #FFFFFF
+  FontColor $petroleo
+  FontStyle bold
+  AttributeFontColor $gris_azulado
+  StereotypeFontColor $azul_oscuro
+}
+skinparam entity {
+  BackgroundColor $celeste
+  BorderColor $petroleo
+  FontColor $petroleo
+}
+skinparam enum {
+  BackgroundColor #FFFFFF
+  BorderColor $azul
+}
+skinparam state {
+  BackgroundColor $celeste
+  BorderColor $petroleo
+  FontColor $petroleo
+  ArrowColor $petroleo
+}
+skinparam package {
+  BorderColor $azul
+  BackgroundColor #FFFFFF
+  FontColor $azul_oscuro
+  FontStyle bold
+}
+skinparam note {
+  BackgroundColor $celeste
+  BorderColor $celeste_borde
+  FontColor $gris_azulado
+}
+skinparam title {
+  FontSize 16
+  FontColor $petroleo
+  FontStyle bold
+}
+skinparam footer {
+  FontSize 10
+  FontColor $azul_oscuro
+}
+
+' Título con el logo de SIGRE arriba (la ruta es relativa a esta carpeta).
+!procedure $titulo($texto)
+title
+<img:../../branding/logo-small.png{scale=0.32}>
+$texto
+end title
+!endprocedure
+
+footer SIGRE · Sistema Integral de Gestión de Reclamos Edilicios · Seminario Integrador, UTN FRSF

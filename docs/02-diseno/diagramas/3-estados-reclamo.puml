@@ -1,0 +1,59 @@
+@startuml 3-estados-reclamo
+' Modelo 3 de la plantilla 03: diagrama de máquina de estados del reclamo.
+' Fuente: RF-31 (circuito), RF-25, RF-28, RF-30, RF-32, RF-33, ADR 0004.
+' Cada transición registra un RegistroHistorial (RF-36) y notifica a los
+' interesados (RF-40).
+!include _estilo.iuml
+!pragma layout smetana
+
+$titulo("Diagrama de estados del reclamo")
+hide empty description
+
+state "En gestión" as Gestion {
+  state "Ingresado" as Ingresado
+  state "Asignado" as Asignado
+  state "En curso" as EnCurso
+  state "Esperando repuesto/tercero" as Esperando
+
+  Ingresado --> Asignado : categorizar\n[admin, CU-031]
+  Asignado --> EnCurso : iniciar trabajo\n[admin, CU-032]
+  EnCurso --> Esperando : esperar repuesto/tercero\n[admin, CU-032]
+  Esperando --> EnCurso : retomar\n[admin, CU-032]
+}
+
+state "Resuelto" as Resuelto
+state "Cerrado" as Cerrado
+state "Rechazado" as Rechazado
+state "Cancelado" as Cancelado
+
+[*] --> Ingresado : registrar reclamo\n[residente, CU-021]
+
+Asignado --> Resuelto : resolver / comentario obligatorio\n[admin, CU-032]
+EnCurso --> Resuelto : resolver / comentario obligatorio\n[admin, CU-032]
+Esperando --> Resuelto : resolver / comentario obligatorio\n[admin, CU-032]
+Gestion --> Resuelto : marcar como resuelto\n[autor; mayoría si es comunitario, CU-028]
+
+Ingresado --> Rechazado : rechazar / motivo obligatorio\n[admin, CU-032]
+Asignado --> Rechazado : rechazar / motivo obligatorio\n[admin, CU-032]
+
+Ingresado --> Cancelado : cancelar [autor, sin adhesiones, CU-026]\no baja del autor [CU-008]
+
+Resuelto --> Cerrado : 7 días en Resuelto\n[Tiempo, 00:00 hs, CU-036]
+
+Cerrado --> [*]
+Rechazado --> [*]
+Cancelado --> [*]
+
+note right of Resuelto
+  Admite comentarios hasta cerrarse.
+  No hay reapertura (ADR 0004): si el
+  problema vuelve, se registra un reclamo nuevo.
+end note
+
+note bottom of Gestion
+  Estados abiertos: el residente solo puede modificar
+  o cancelar en Ingresado. Si pasa la fecha objetivo,
+  el reclamo se muestra como "Vencido" (RF-35).
+end note
+
+@enduml

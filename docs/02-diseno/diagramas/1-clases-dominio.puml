@@ -1,0 +1,204 @@
+@startuml 1-clases-dominio
+' Modelo 1 de la plantilla 03: diagrama de clases del dominio.
+' Fuente: RF-01..RF-41 (docs/01-requerimientos/02-requerimientos-funcionales.md),
+' fichas de CU y ADR 0002 / 0004. Modelo conceptual: sin métodos ni tipos
+' de implementación; los atributos derivados llevan "/".
+!include _estilo.iuml
+!pragma layout smetana
+
+$titulo("Diagrama de clases del dominio")
+hide circle
+hide empty members
+top to bottom direction
+
+' ===================== Usuarios y acceso =====================
+package "Usuarios y acceso" {
+  abstract class Usuario {
+    tipoDocumento : TipoDocumento
+    numeroDocumento
+    nombre
+    apellido
+    telefono
+    email
+    contrasenaHash
+    estado : EstadoUsuario
+    fechaBaja [0..1]
+    motivoBaja [0..1]
+  }
+  class Administrador
+  class Residente
+
+  class Invitacion {
+    email
+    rol : RolUnidad
+    propietarioReside : boolean
+    fechaEnvio
+    fechaVencimiento
+    estado : EstadoInvitacion
+  }
+
+  class TokenVerificacion {
+    tipo : TipoToken
+    fechaCreacion
+    fechaVencimiento
+    fechaUso [0..1]
+    emailNuevo [0..1]
+  }
+}
+
+Usuario <|-- Administrador
+Usuario <|-- Residente
+
+' ===================== Espacio =====================
+package "Espacio compartido" {
+  class Espacio {
+    nombre
+  }
+
+  abstract class Ubicacion {
+    descripcion
+    activa : boolean
+  }
+  class Unidad {
+    identificador
+    tipo : TipoUnidad
+    pisoSector
+    propietarioReside : boolean
+  }
+  class UbicacionCompartida {
+    nombre
+    tipo : TipoUbicacionCompartida
+  }
+
+  class VinculoUnidad <<clase de asociación>> {
+    rol : RolUnidad
+    fechaDesde
+    fechaHasta [0..1]
+  }
+
+  class Rubro {
+    nombre
+    tipo : TipoRubro
+    descripcion
+    plazoDias
+    activo : boolean
+  }
+}
+
+Ubicacion <|-- Unidad
+Ubicacion <|-- UbicacionCompartida
+
+Espacio "1" *-- "*" Ubicacion
+Espacio "1" *-- "*" Rubro
+Espacio "1" -- "1" Administrador : administra >
+
+Residente "1" -- "*" VinculoUnidad
+VinculoUnidad "*" -- "1" Unidad
+
+Administrador "1" -- "*" Invitacion : envía >
+Invitacion "*" -- "1" Unidad : para >
+Invitacion "*" -- "0..1" Residente : genera >
+Usuario "1" -- "*" TokenVerificacion
+
+' ===================== Reclamos =====================
+package "Reclamos" {
+  class Reclamo {
+    numero
+    titulo
+    descripcion
+    fechaHoraAlta
+    estado : EstadoReclamo
+    esConvivencia : boolean
+    prioridadAsignada : Prioridad [0..1]
+    fechaObjetivo [0..1]
+    /comunitario : boolean
+    /prioridad : Prioridad
+    /vencido : boolean
+  }
+
+  class Foto {
+    archivo
+    formato
+    tamanoBytes
+  }
+
+  class Adhesion {
+    fechaHora
+    vigente : boolean
+  }
+
+  class VotoResolucion {
+    fechaHora
+    comentario
+    vigente : boolean
+  }
+
+  class Comentario {
+    texto
+    fechaHora
+    interno : boolean
+  }
+
+  class RegistroHistorial {
+    fechaHora
+    tipoEvento : TipoEvento
+    estadoAnterior : EstadoReclamo [0..1]
+    estadoNuevo : EstadoReclamo [0..1]
+    detalle
+  }
+}
+
+Residente "1" -- "*" Reclamo : registra >
+Reclamo "*" -- "1" Ubicacion : sobre >
+Reclamo "*" -- "0..1" Unidad : unidad involucrada >
+Reclamo "*" -- "0..1" Rubro : rubro >
+Reclamo "*" -- "0..1" Rubro : rubro sugerido >
+
+Reclamo "1" *-- "0..5" Foto
+Reclamo "1" *-- "*" Adhesion
+Reclamo "1" *-- "*" VotoResolucion
+Reclamo "1" *-- "*" Comentario
+Reclamo "1" *-- "1..*" RegistroHistorial
+
+Adhesion "*" -- "1" Residente
+VotoResolucion "*" -- "1" Residente
+Comentario "*" -- "1" Usuario : autor >
+RegistroHistorial "*" -- "0..1" Usuario : autor >
+
+' ===================== Notificaciones =====================
+package "Notificaciones" {
+  class EnvioEmail {
+    destinatario
+    asunto
+    fechaHora
+    intentos
+    resultado : ResultadoEnvio
+  }
+}
+EnvioEmail "*" -- "0..1" Usuario : para >
+EnvioEmail "*" -- "0..1" Reclamo : sobre >
+
+
+' Ayudas de layout (no son relaciones del modelo)
+Usuario -[hidden]right- Reclamo
+Reclamo -[hidden]down- Ubicacion
+
+note bottom of VinculoUnidad
+  ADR 0002: el rol es por unidad. Una unidad tiene a lo sumo
+  un propietario y un inquilino vigentes (fechaHasta vacía).
+  Las fechas permiten la visibilidad del inquilino (RF-23).
+end note
+
+note right of Reclamo
+  /comunitario: la ubicación es una UbicacionCompartida.
+  /prioridad: prioridadAsignada (o MEDIA) + 1 nivel por
+  cada 20 % de residentes activos adheridos, tope URGENTE.
+  /vencido: abierto y fechaObjetivo < hoy.
+end note
+
+note bottom of RegistroHistorial
+  Solo agregado: no se modifica ni se elimina (RF-36).
+  Autor vacío = sistema (cierre automático) o mayoría.
+end note
+
+@enduml
