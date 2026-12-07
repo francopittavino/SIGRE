@@ -53,7 +53,7 @@ sesión del equipo lista, y producir la primera entrega para la cátedra
 
 - Completar "Carrera / cátedra" con datos exactos si faltara algo (ya
   cargado: UTN FRSF, Ingeniería en Sistemas de Información, docente
-  Vallejos, Luciana).
+  Ballejos, Luciana).
 - Avanzar con el relevamiento real (entrevistas a administración y
   propietarios) una vez aprobado el tema.
 - Definir stack técnico del prototipo (todavía abierto, ver conversación
