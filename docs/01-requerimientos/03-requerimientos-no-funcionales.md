@@ -1,142 +1,152 @@
 # 3. Requerimientos No Funcionales
 
-> Borrador de la sesión 2026-11-03, pendiente de revisión del equipo.
-> Fuente para la sección 3 de la plantilla 02.
->
-> Cada RNF indica cómo se verifica, para que el plan de pruebas
-> (objetivo específico 5) pueda comprobarlo. Los RNF no fijan tecnologías
-> (lenguaje, framework, base de datos, proveedor de IA): se definen en la
-> etapa de diseño.
+> Aprobado en sesión 2026-11-02. Fuente para la sección 3 de la
+> plantilla 02. Se organizan según las características de calidad de la
+> norma ISO/IEC 25010. Cada RNF incluye un criterio de verificación para
+> poder comprobarlo en el plan de pruebas.
 
-## RNF-01: Seguridad y control de acceso
+## 3.1 RNF-01 — Seguridad: autenticación y manejo de credenciales
 
-- Todas las funcionalidades requieren una sesión iniciada, salvo iniciar
-  sesión, recuperar la contraseña y completar el registro desde una
-  invitación.
-- Cada usuario accede solo a las funcionalidades de su rol y a los
-  reclamos que le corresponden según su relación con cada unidad (ADR
-  0002). Los permisos se verifican en el servidor en cada operación, no
-  solo ocultando opciones en la interfaz.
-- Las contraseñas tienen entre 8 y 64 caracteres, con al menos una letra
-  y un número, y se almacenan con un algoritmo de hash con sal, de modo
-  que no puedan recuperarse a partir de lo almacenado.
-- Después de 3 intentos fallidos de inicio de sesión se impone una espera
-  escalonada de 1, 5 y 15 minutos (CU-001).
-- Los enlaces enviados por email son de un solo uso y vencen: 30 minutos
-  los de recuperación de contraseña y 7 días los de invitación.
-- La sesión se cierra automáticamente después de 2 horas sin actividad.
-- Toda la comunicación entre el navegador y el servidor viaja cifrada
-  (HTTPS).
+- Las contraseñas deben almacenarse con una función de hash adaptativa y
+  con sal (por ejemplo, bcrypt o Argon2); nunca en texto plano ni con
+  cifrado reversible.
+- Toda la comunicación entre el navegador y el servidor debe viajar
+  cifrada mediante HTTPS (TLS 1.2 o superior).
+- Los enlaces de invitación, recuperación de contraseña y confirmación de
+  email deben usar tokens aleatorios no predecibles, de un solo uso y con
+  vencimiento (7 días para invitaciones; 30 minutos para los demás).
+- La sesión debe cerrarse automáticamente tras 60 minutos de
+  inactividad.
+- El sistema no debe revelar si un email está registrado (mensajes
+  idénticos en inicio de sesión y recuperación; ver CU-001 y CU-002).
 
-**Verificación:** pruebas de acceso con cada rol a funcionalidades y
-reclamos ajenos (deben rechazarse también llamando directamente al
-servidor); revisión de que la base de datos no contiene contraseñas en
-texto plano; pruebas de bloqueo, vencimiento de enlaces y de sesión.
+**Verificación:** inspección de la base de datos (no hay contraseñas
+legibles); prueba de acceso por HTTP (redirige a HTTPS); prueba de
+reutilización y de vencimiento de enlaces; prueba de expiración de sesión.
 
-## RNF-02: Integridad y trazabilidad del historial
+## 3.2 RNF-02 — Seguridad: control de acceso
 
-- El historial de cada reclamo es de solo agregado: ningún usuario,
-  incluido el administrador, puede modificar ni eliminar sus registros
-  desde el sistema.
-- Cada registro guarda la fecha y hora, el autor, el estado anterior, el
-  nuevo y el motivo o comentario, si lo hay.
-- Las entidades con reclamos asociados (usuarios, unidades, ubicaciones,
-  rubros) no se eliminan: se dan de baja, y sus reclamos e historial se
-  conservan.
+- Cada operación debe autorizarse en el servidor según el rol del usuario
+  y su relación con la unidad y el reclamo (reglas de visibilidad de
+  RF-23), no solo ocultando opciones en la interfaz.
+- Las fotos adjuntas a un reclamo solo deben poder descargarse por
+  usuarios con acceso a ese reclamo; no deben ser accesibles mediante una
+  URL pública.
+- Los comentarios internos del administrador nunca deben enviarse al
+  navegador de un residente.
+- Toda entrada del usuario debe validarse en el servidor, además del
+  navegador, para prevenir inyección (SQL, HTML/JS) y carga de archivos de
+  tipo no permitido.
 
-**Verificación:** pruebas que intentan modificar o eliminar registros del
-historial por todas las vías que ofrece el sistema; comprobación de que
-cada cambio de estado del circuito genera exactamente un registro
-completo.
+**Verificación:** pruebas de acceso directo por URL o API a reclamos,
+fotos y comentarios internos con usuarios sin permiso (deben ser
+rechazadas); pruebas con entradas maliciosas típicas (OWASP Top 10).
 
-## RNF-03: Usabilidad y compatibilidad
+## 3.3 RNF-03 — Integridad y auditabilidad
 
-- El sistema es una aplicación web *responsive*: se usa desde la
-  computadora y desde el navegador del celular, en pantallas desde 360 px
-  de ancho, sin perder funcionalidades.
-- Funciona en las dos últimas versiones estables de Chrome, Firefox, Edge
-  y Safari, en escritorio y en celular (Chrome en Android, Safari en iOS).
-- La interfaz está en español rioplatense; las fechas se muestran en
-  formato dd/mm/aaaa y las horas en la zona horaria de Argentina.
-- Los errores de validación se muestran junto al campo afectado e indican
-  cómo corregirlo, sin borrar lo que el usuario ya completó.
+- El historial de cada reclamo y los comentarios deben ser de solo
+  agregado: el sistema no debe ofrecer ninguna operación que modifique o
+  elimine sus registros, tampoco para el administrador.
+- La fecha y hora de cada registro debe tomarse del reloj del servidor,
+  no del dispositivo del usuario, y mostrarse en la zona horaria de
+  Argentina (UTC−3).
+- Ninguna entidad con reclamos asociados (usuario, unidad, ubicación,
+  rubro) debe borrarse físicamente: se da de baja y se conserva.
+- Las operaciones que modifican varios datos a la vez (por ejemplo, la
+  baja de un usuario, que cancela reclamos y retira adhesiones) deben ser
+  atómicas: se aplican completas o no se aplica ninguna.
 
-**Verificación:** recorrido de los CU principales (registrar reclamo,
-consultar, categorizar, cambiar estado) en cada navegador y en un celular
-de 360 px de ancho.
+**Verificación:** prueba de que no existe ruta, pantalla ni endpoint para
+editar o eliminar historial o comentarios; prueba de interrupción a mitad
+de una operación compuesta (no deben quedar datos parciales).
 
-## RNF-04: Rendimiento
+## 3.4 RNF-04 — Privacidad y protección de datos personales
 
-- El 95 % de las operaciones (abrir pantallas, buscar, guardar) responde
-  en menos de 3 segundos con hasta 50 usuarios usando el sistema al mismo
-  tiempo.
-- Quedan excluidas de esta medición la subida de fotos (hasta 5 archivos
-  de 5 MB cada uno) y la espera de la sugerencia de rubro, que tiene su
-  propio límite de 10 segundos (RNF-05).
+- El tratamiento de datos personales (documento, teléfono, email) debe
+  ajustarse a la Ley 25.326 de Protección de Datos Personales: se
+  recolectan solo los datos necesarios para la gestión de reclamos y se
+  informa su finalidad al completar el registro.
+- Al servicio de inteligencia artificial solo deben enviarse el título y
+  la descripción del reclamo y la lista de rubros; nunca datos personales,
+  la ubicación ni las fotos (CU-037).
+- Los datos personales de un residente solo deben mostrarse a quienes los
+  necesitan según las reglas de visibilidad (RF-23).
 
-**Verificación:** prueba de carga que simula 50 usuarios concurrentes
-ejecutando las operaciones más frecuentes, midiendo el percentil 95 del
-tiempo de respuesta.
+**Verificación:** revisión de las solicitudes enviadas al servicio de IA;
+revisión del texto informativo en el registro.
 
-## RNF-05: Confiabilidad ante fallas de servicios externos
+## 3.5 RNF-05 — Usabilidad
 
-- Si el servicio de IA no responde en 10 segundos o responde con un
-  error, el reclamo se registra igual, sin rubro sugerido, y el error
-  queda en el registro técnico del sistema (CU-037).
-- Si falla el envío de un email, el sistema lo reintenta hasta 3 veces
-  con 5 minutos de diferencia y, si sigue fallando, registra el fallo. La
-  operación que originó el email no se revierte (CU-038).
+- La interfaz debe estar en español (variante rioplatense, coherente con
+  los mensajes definidos en las fichas de CU).
+- Los errores de validación deben mostrarse junto al campo afectado,
+  indicando la regla incumplida, y conservar los datos ya ingresados.
+- Las acciones irreversibles (bajas, cancelación de reclamos, marcar como
+  resuelto) deben pedir confirmación explícita.
+- Un residente sin capacitación previa debe poder registrar un reclamo en
+  menos de 3 minutos.
 
-**Verificación:** pruebas con el servicio de IA y el de email
-deshabilitados o simulando demoras, comprobando que las operaciones se
-completan y que las fallas quedan registradas.
+**Verificación:** prueba de usabilidad con al menos 3 personas ajenas
+al equipo, midiendo el tiempo para registrar un reclamo y consultar su
+estado.
 
-## RNF-06: Privacidad de los datos personales
+## 3.6 RNF-06 — Compatibilidad y portabilidad
 
-- El sistema trata datos personales de sus usuarios (tipo y número de
-  documento, nombre, apellido, teléfono, email) y fotos de los reclamos,
-  conforme a la Ley 25.326 de Protección de los Datos Personales.
-- Los datos se usan solo para la gestión de reclamos del espacio. Los
-  demás residentes ven únicamente el nombre y apellido de los autores,
-  adherentes y comentaristas de los reclamos a los que tienen acceso; el
-  documento, el teléfono y el email solo los ven el propio usuario y el
-  administrador.
-- Al completar su registro, el usuario debe aceptar una política de
-  privacidad que informa qué datos se guardan, para qué y por cuánto
-  tiempo (CU-004).
-- Los datos personales se conservan mientras haya reclamos o historial
-  asociados al usuario, aunque se lo dé de baja, porque el historial
-  inmutable es la finalidad del sistema y sirve como respaldo ante
-  discusiones de responsabilidad (ver ADR 0005).
+- El sistema debe ser una aplicación web; no requiere instalación en el
+  dispositivo del usuario.
+- Debe funcionar en las dos últimas versiones estables de Chrome,
+  Firefox, Edge y Safari.
+- La interfaz debe adaptarse a pantallas desde 360 px de ancho
+  (teléfonos), ya que se espera que los residentes registren reclamos y
+  saquen fotos desde el celular.
 
-**Verificación:** revisión de las pantallas a las que accede cada rol,
-comprobando qué datos personales muestran; presencia y obligatoriedad de
-la aceptación en el registro.
+**Verificación:** prueba de los CU principales (CU-001, CU-021, CU-024,
+CU-031, CU-032) en cada navegador y en un teléfono.
 
-## Decisiones tomadas al redactar los RNF
+## 3.7 RNF-07 — Eficiencia de desempeño
 
-Decididas por el equipo (Santiago Fumis, sesión 2026-11-03):
+- Las consultas paginadas (20 resultados por página) y el detalle de un
+  reclamo deben responder en menos de 2 segundos con un volumen de
+  200 unidades y 10.000 reclamos.
+- Registrar un reclamo debe completarse en menos de 15 segundos, incluido
+  el tiempo máximo de espera de 10 segundos del servicio de IA (CU-037).
+- El envío de emails no debe demorar la respuesta al usuario (se realiza
+  en segundo plano; CU-038).
 
-- Se incluyen seis RNF: los cinco básicos más privacidad de datos.
-- Web *responsive* (computadora y navegador del celular).
-- Navegadores: dos últimas versiones de Chrome, Firefox, Edge y Safari,
-  desde 360 px de ancho.
-- Rendimiento: 95 % de las operaciones en menos de 3 s con 50 usuarios
-  concurrentes.
-- Cierre de sesión por inactividad: 2 horas.
-- Privacidad: conservar los datos mientras haya historial e informarlo en
-  una política de privacidad aceptada al registrarse (ADR 0005).
-- Las tecnologías quedan fuera de los RNF.
+**Verificación:** prueba de carga con un conjunto de datos generado de
+ese volumen.
 
-Tomados de las fichas ya aprobadas: largo y composición de la contraseña,
-espera escalonada, vencimiento de enlaces, límite de fotos, límite de
-10 s de la IA y reintentos de email.
+## 3.8 RNF-08 — Fiabilidad
 
-Propuestos por Claude como práctica estándar, **a confirmar por el
-equipo**: almacenamiento de contraseñas con hash con sal, verificación de
-permisos en el servidor, HTTPS, idioma español rioplatense con fechas
-dd/mm/aaaa y zona horaria de Argentina, y errores de validación junto al
-campo.
+- La falla o lentitud del servicio de IA no debe impedir registrar ni
+  modificar un reclamo (CU-037).
+- La falla del servicio de email no debe impedir ninguna operación; los
+  envíos fallidos se reintentan y quedan registrados (CU-038).
+- El cierre automático de reclamos (CU-036) debe ser idempotente: si se
+  ejecuta dos veces el mismo día, o se ejecuta tarde, no debe duplicar
+  registros ni omitir reclamos vencidos.
+- Debe realizarse una copia de seguridad de la base de datos y de las
+  fotos diariamente, conservando las últimas 7.
 
-Pendiente: redactar el texto de la política de privacidad (no forma parte
-de la plantilla 02).
+**Verificación:** pruebas con los servicios externos simulados caídos;
+ejecución repetida del proceso de cierre; restauración de una copia de
+seguridad en un entorno de prueba.
+
+## 3.9 RNF-09 — Mantenibilidad
+
+- El modelo de dominio debe poder aplicarse a otros espacios de
+  convivencia compartida (barrios privados, residencias) sin cambios
+  estructurales: los tipos de unidad, de ubicación compartida y los rubros
+  son datos configurables, no código (objetivo específico 2 de la
+  propuesta; ADR 0001).
+- Los servicios externos (IA y email) deben accederse a través de una
+  interfaz propia del sistema, de modo que puedan reemplazarse por otro
+  proveedor sin modificar la lógica de los casos de uso.
+- Los parámetros de negocio (plazo de cierre automático, porcentaje de
+  adhesiones por nivel de prioridad, vencimientos de enlaces, límites de
+  fotos) deben estar centralizados en configuración.
+- Las reglas del circuito de estados deben tener pruebas automatizadas
+  (objetivo específico 5 de la propuesta).
+
+**Verificación:** revisión de código; ejecución de las pruebas
+automatizadas del circuito de estados y del historial.
