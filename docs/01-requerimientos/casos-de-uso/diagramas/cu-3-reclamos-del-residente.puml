@@ -1,0 +1,56 @@
+@startuml cu-3-reclamos-del-residente
+!include _estilo.iuml
+$titulo("Casos de uso 3/4: Reclamos del residente")
+
+actor "Residente" as Residente <<abstracto>>
+actor "Servicio de IA" as IA <<secundario>>
+actor "Servicio de Email" as Email <<secundario>>
+
+package "Reclamos del residente" {
+  usecase "CU-021\nRegistrar reclamo\n--\npuntos de extensión:\nReclamoSimilarExistente" as CU021
+  usecase "CU-022\nConsultar mis reclamos\n--\npuntos de extensión:\nGestionarMiReclamo" as CU022
+  usecase "CU-023\nConsultar reclamos comunitarios\n--\npuntos de extensión:\nGestionarReclamoComunitario" as CU023
+  usecase "CU-027\nAdherir a reclamo comunitario" as CU027
+  usecase "CU-024\nVer detalle de reclamo\n--\npuntos de extensión:\nAccionesSobreReclamo" as CU024
+  usecase "CU-025\nModificar reclamo" as CU025
+  usecase "CU-026\nCancelar reclamo" as CU026
+  usecase "CU-028\nMarcar reclamo como resuelto" as CU028
+  usecase "CU-033\nAgregar comentario a reclamo" as CU033
+}
+
+usecase "CU-037\nSugerir rubro de reclamo" as CU037
+usecase "CU-038\nEnviar notificación\npor email" as CU038
+
+' Actor -> CU base
+Residente -- CU021
+Residente -- CU022
+Residente -- CU023
+
+' extend sobre las consultas y el registro
+CU021 <.. CU027 : <<extend>>
+CU023 <.. CU027 : <<extend>>
+CU022 <.. CU024 : <<extend>>
+CU023 <.. CU024 : <<extend>>
+
+' extend sobre el detalle del reclamo
+CU024 <.. CU025 : <<extend>>
+CU024 <.. CU026 : <<extend>>
+CU024 <.. CU028 : <<extend>>
+CU024 <.. CU033 : <<extend>>
+
+' include
+CU021 ..> CU037 : <<include>>
+CU025 ..> CU037 : <<include>>
+CU021 ..> CU038 : <<include>>
+CU026 ..> CU038 : <<include>>
+CU028 ..> CU038 : <<include>>
+CU033 ..> CU038 : <<include>>
+
+CU037 -- IA
+CU038 -- Email
+
+note as NotaCU024
+  CU-024 también lo usa el Administrador:
+  extiende a CU-030 y CU-034 (diagrama 4/4).
+end note
+@enduml

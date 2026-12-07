@@ -1,0 +1,58 @@
+@startuml cu-1-acceso-y-usuarios
+!include _estilo.iuml
+$titulo("Casos de uso 1/4: Acceso, cuenta y usuarios")
+
+actor "Usuario" as Usuario <<abstracto>>
+actor "Administrador" as Admin
+actor "Residente" as Residente <<abstracto>>
+actor "Propietario" as Propietario
+actor "Inquilino" as Inquilino
+actor "Invitado" as Invitado
+actor "Servicio de Email" as Email <<secundario>>
+
+' Jerarquía de actores (misma columna)
+Admin -[norank]-|> Usuario
+Residente -[norank]-|> Usuario
+Propietario -[norank]-|> Residente
+Inquilino -[norank]-|> Residente
+
+package "Usuarios" {
+  usecase "CU-005\nConsultar usuarios\n--\npuntos de extensión:\nGestionarUsuarioExistente" as CU005
+  usecase "CU-006\nInvitar usuario" as CU006
+  usecase "CU-007\nModificar usuario" as CU007
+  usecase "CU-008\nDar de baja usuario" as CU008
+  usecase "CU-039\nReactivar usuario" as CU039
+}
+
+package "Acceso y cuenta" {
+  usecase "CU-001\nIniciar sesión" as CU001
+  usecase "CU-002\nRecuperar contraseña" as CU002
+  usecase "CU-003\nModificar datos de perfil" as CU003
+  usecase "CU-004\nCompletar registro" as CU004
+}
+
+usecase "CU-038\nEnviar notificación\npor email" as CU038
+
+' Actores -> CU base
+Admin -- CU005
+Admin -- CU006
+Usuario -- CU001
+Usuario -- CU002
+Usuario -- CU003
+Invitado -- CU004
+
+' extend: la extensión a la derecha de su base
+CU005 <.. CU007 : <<extend>>
+CU005 <.. CU008 : <<extend>>
+CU005 <.. CU039 : <<extend>>
+
+' include: el incluido a la derecha
+CU002 ..> CU038 : <<include>>
+CU003 ..> CU038 : <<include>>
+CU006 ..> CU038 : <<include>>
+CU007 ..> CU038 : <<include>>
+CU008 ..> CU038 : <<include>>
+CU039 ..> CU038 : <<include>>
+
+CU038 -- Email
+@enduml

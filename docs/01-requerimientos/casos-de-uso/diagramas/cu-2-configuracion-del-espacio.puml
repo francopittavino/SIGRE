@@ -1,0 +1,41 @@
+@startuml cu-2-configuracion-del-espacio
+!include _estilo.iuml
+$titulo("Casos de uso 2/4: Configuración del espacio")
+
+actor "Administrador" as Admin
+
+package "Unidades" {
+  usecase "CU-009\nConsultar unidades\n--\npuntos de extensión:\nGestionarUnidadExistente" as CU009
+  usecase "CU-010\nAgregar unidad" as CU010
+  usecase "CU-011\nModificar unidad" as CU011
+  usecase "CU-012\nDar de baja unidad" as CU012
+}
+
+package "Ubicaciones compartidas" {
+  usecase "CU-013\nConsultar ubicaciones compartidas\n--\npuntos de extensión:\nGestionarUbicacionExistente" as CU013
+  usecase "CU-014\nAgregar ubicación compartida" as CU014
+  usecase "CU-015\nModificar ubicación compartida" as CU015
+  usecase "CU-016\nDar de baja ubicación compartida" as CU016
+}
+
+package "Rubros" {
+  usecase "CU-017\nConsultar rubros\n--\npuntos de extensión:\nGestionarRubroExistente" as CU017
+  usecase "CU-018\nAgregar rubro" as CU018
+  usecase "CU-019\nModificar rubro" as CU019
+  usecase "CU-020\nDar de baja rubro" as CU020
+}
+
+Admin -- CU009
+Admin -- CU010
+Admin -- CU013
+Admin -- CU014
+Admin -- CU017
+Admin -- CU018
+
+CU009 <.. CU011 : <<extend>>
+CU009 <.. CU012 : <<extend>>
+CU013 <.. CU015 : <<extend>>
+CU013 <.. CU016 : <<extend>>
+CU017 <.. CU019 : <<extend>>
+CU017 <.. CU020 : <<extend>>
+@enduml
