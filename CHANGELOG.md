@@ -31,6 +31,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
   RNF-09 (`docs/01-requerimientos/`).
 - Plantilla 02 "Especificación de Requerimientos" completada en .docx y
   .pdf, generada desde los .md con `scripts/generar_plantilla_02.py`.
+- Modelos de datos y de diseño (plantilla 03): diagrama de clases del
+  dominio, diagrama entidad-relación y diagrama de estados del reclamo, con
+  su descripción y justificación (`docs/02-diseno/`).
+- ADR 0006 (propuesta): casos de uso a implementar para la defensa.
 
 ### Changed
 
