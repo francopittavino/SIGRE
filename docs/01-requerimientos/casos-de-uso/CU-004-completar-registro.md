@@ -16,8 +16,8 @@
 
 1. El caso de uso comienza cuando el invitado abre el enlace de invitación
    recibido por email.
-2. El sistema valida que la invitación exista, no haya sido utilizada ni
-   anulada y no tenga más de 7 días desde su envío.
+2. El sistema valida que la invitación exista, no haya sido utilizada y
+   no tenga más de 7 días desde su envío.
 3. El sistema muestra en solo lectura el email, la unidad y el rol de la
    invitación, y debajo los siguientes campos a completar:
    - Tipo de documento: lista desplegable, obligatoria, con las opciones
@@ -36,7 +36,9 @@
    - Confirmar contraseña: campo de contraseña, obligatorio, debe
      coincidir con la contraseña.
 
-   Debajo se muestra el botón "Registrarme".
+   Debajo se muestra el texto "Tus datos se usan solo para gestionar los
+   reclamos de este espacio y se conservan mientras existan reclamos o
+   historial asociados a tu cuenta" y el botón "Registrarme".
 4. El invitado completa los campos y presiona "Registrarme".
 5. El sistema valida que los campos cumplan con el formato requerido.
 6. El sistema valida que no exista otra cuenta registrada con el mismo
@@ -48,7 +50,7 @@
 
 ## Flujos alternativos
 
-- **2.a La invitación no existe, ya fue utilizada, fue anulada o venció:**
+- **2.a La invitación no existe, ya fue utilizada o venció:**
   - 2.a.1 El sistema muestra el mensaje "La invitación no es válida o
     venció. Pedí a la administración que te envíe una nueva".
   - 2.a.2 El invitado presiona "Aceptar".
@@ -79,3 +81,6 @@
   después del registro; solo el administrador puede hacerlo (CU-007).
 - Las reglas de contraseña y de datos personales son las mismas que en
   CU-002 y CU-003.
+- El texto sobre el uso de los datos cumple con informar su finalidad al
+  registrarse (RNF-04). Es informativo: no requiere aceptación (ver el
+  ADR 0005, rechazado).
