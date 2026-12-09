@@ -36,6 +36,10 @@ DIAG_DIR = DISENO / "diagramas"
 
 TITULO_PROYECTO = "SIGRE – Sistema Integral de Gestión de Reclamos Edilicios"
 
+# Fecha de presentación de la portada (día/mes; el año ya está en la plantilla).
+# Se usa la fecha límite de la entrega; actualizarla si se entrega otro día.
+FECHA_PRESENTACION = "11/12"
+
 # (número de sección en la plantilla, nombre del modelo, [(png, subtítulo)])
 MODELOS = [
     (2, "Diagrama de clases del dominio", [
@@ -72,6 +76,13 @@ def main():
     doc = partes["word/document.xml"].decode("utf-8")
     rels = partes["word/_rels/document.xml.rels"].decode("utf-8")
     tipos = partes["[Content_Types].xml"].decode("utf-8")
+
+    # Fecha de presentación: la plantilla trae "/     /" + "   " + "2026".
+    fecha = re.search(r"<w:t>/     /</w:t>(</w:r><w:r[^>]*><w:rPr>.*?</w:rPr><w:t xml:space=\"preserve\">)   (</w:t>)", doc, re.S)
+    if not fecha:
+        sys.exit("No encontré la fecha de presentación en la plantilla")
+    doc = (doc[:fecha.start()] + f"<w:t>{FECHA_PRESENTACION}/</w:t>" + fecha.group(1)
+           + fecha.group(2) + doc[fecha.end():])
     md = secciones_md(leer(DISENO / "01-modelos.md"))
 
     por_titulo = {}
