@@ -20,7 +20,7 @@
    - el reclamo esté en estado "Ingresado", "Asignado", "En curso" o
      "Esperando repuesto/tercero".
    - el residente no sea el autor del reclamo.
-   - el residente no haya adherido ya al reclamo.
+   - el residente no tenga una adhesión vigente al reclamo.
 3. El sistema muestra el mensaje "¿Querés adherir al reclamo N° *número*
    — *título*? Vas a recibir por email los cambios de estado" y los
    botones "Adherir" y "Volver".
@@ -62,4 +62,8 @@
 - Al adherir, el residente pasa a participar de la votación para dar el
   reclamo por resuelto (CU-028).
 - Las adhesiones no se retiran a pedido del residente; solo se retiran
-  cuando el residente es dado de baja (CU-008).
+  cuando el residente es dado de baja (CU-008). Si después se lo reactiva
+  y vuelve a tener una unidad, puede adherir de nuevo (ADR 0008).
+- La prioridad se recalcula con cada adhesión, con los residentes activos
+  contados en ese momento; no cambia cuando otros residentes se
+  registran, se asocian a una unidad o se desvinculan (ADR 0007).
