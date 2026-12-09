@@ -37,6 +37,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - ADR 0006 (propuesta): casos de uso a implementar para la defensa.
 - Plantilla 03 "Modelos de Datos y de Diseño" completada en .docx y .pdf,
   generada desde los .md con `scripts/generar_plantilla_03.py`.
+- ADR 0007: recálculo de la prioridad guardada del reclamo.
+- ADR 0008: nueva adhesión de un usuario reactivado.
+- Resumen de la revisión de la plantilla 03
+  (`docs/02-diseno/revision-plantilla-03.html`).
 
 ### Changed
 
@@ -47,6 +51,13 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - Modelos de la plantilla 03 corregidos según las fichas de CU (bajas y
   reactivaciones de usuarios, bajas de ubicaciones y rubros), con
   trazabilidad a RF y CU y diagramas renderizados con Graphviz.
+- ADR 0006 aceptado: el prototipo implementa un núcleo de 25 casos de uso.
+- Plantilla 03 corregida tras la revisión: notación UML (estados y
+  VinculoUnidad), opcionalidades alineadas con las fichas, "en gestión" en
+  lugar de "abiertos", 17 tablas y fecha de presentación 11/12/2026.
+- CU-004 informa la finalidad de los datos al registrarse (RNF-04) y ya no
+  menciona invitaciones anuladas; CU-027 valida adhesión vigente.
+- ADR 0005 restaurado con estado "Rechazada" (se había borrado).
 
 ### Removed
 
