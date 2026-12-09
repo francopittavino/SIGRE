@@ -1,5 +1,6 @@
 @startuml 3-estados-reclamo
 ' Modelo 3 de la plantilla 03: diagrama de máquina de estados del reclamo.
+' Etiquetas en notación UML: evento [guarda]; actor y CU entre paréntesis.
 ' Fuente: RF-31 (circuito), RF-25, RF-28, RF-30, RF-32, RF-33, ADR 0004.
 ' Cada transición registra un RegistroHistorial (RF-36) y notifica a los
 ' interesados (RF-40).
@@ -15,10 +16,10 @@ state "En gestión" as Gestion {
   state "En curso" as EnCurso
   state "Esperando repuesto/tercero" as Esperando
 
-  Ingresado --> Asignado : categorizar\n[admin, CU-031]
-  Asignado --> EnCurso : iniciar trabajo\n[admin, CU-032]
-  EnCurso --> Esperando : esperar repuesto/tercero\n[admin, CU-032]
-  Esperando --> EnCurso : retomar\n[admin, CU-032]
+  Ingresado --> Asignado : categorizar\n(admin · CU-031)
+  Asignado --> EnCurso : iniciar trabajo\n(admin · CU-032)
+  EnCurso --> Esperando : esperar repuesto/tercero\n(admin · CU-032)
+  Esperando --> EnCurso : retomar\n(admin · CU-032)
 }
 
 state "Resuelto" as Resuelto
@@ -26,19 +27,19 @@ state "Cerrado" as Cerrado
 state "Rechazado" as Rechazado
 state "Cancelado" as Cancelado
 
-[*] --> Ingresado : registrar reclamo\n[residente, CU-021]
+[*] --> Ingresado : registrar reclamo\n(residente · CU-021)
 
-Asignado --> Resuelto : resolver / comentario obligatorio\n[admin, CU-032]
-EnCurso --> Resuelto : resolver / comentario obligatorio\n[admin, CU-032]
-Esperando --> Resuelto : resolver / comentario obligatorio\n[admin, CU-032]
-Gestion --> Resuelto : marcar como resuelto\n[autor; mayoría si es comunitario, CU-028]
+Asignado --> Resuelto : resolver [con comentario]\n(admin · CU-032)
+EnCurso --> Resuelto : resolver [con comentario]\n(admin · CU-032)
+Esperando --> Resuelto : resolver [con comentario]\n(admin · CU-032)
+Gestion --> Resuelto : marcar como resuelto\n[autor, o mayoría de autor y\nadherentes si es comunitario]\n(residente · CU-028)
 
-Ingresado --> Rechazado : rechazar / motivo obligatorio\n[admin, CU-032]
-Asignado --> Rechazado : rechazar / motivo obligatorio\n[admin, CU-032]
+Ingresado --> Rechazado : rechazar [con motivo]\n(admin · CU-032)
+Asignado --> Rechazado : rechazar [con motivo]\n(admin · CU-032)
 
-Ingresado --> Cancelado : cancelar [autor, CU-026]\no baja del autor [CU-008]\n(solo sin adhesiones)
+Ingresado --> Cancelado : cancelar [sin adhesiones]\n(autor · CU-026)\nbaja del autor [sin adhesiones]\n(admin · CU-008)
 
-Resuelto --> Cerrado : 7 días en Resuelto\n[Tiempo, 00:00 hs, CU-036]
+Resuelto --> Cerrado : cierre diario 00:00 hs\n[más de 7 días en Resuelto]\n(Tiempo · CU-036)
 
 Cerrado --> [*]
 Rechazado --> [*]
@@ -51,7 +52,7 @@ note right of Resuelto
 end note
 
 note bottom of Gestion
-  Estados abiertos. El residente solo puede modificar
+  Estados en gestión. El residente solo puede modificar
   o cancelar en Ingresado (CU-025, CU-026). En Asignado,
   En curso y Esperando el administrador puede recategorizar
   sin cambiar de estado (CU-031). Si pasa la fecha objetivo,

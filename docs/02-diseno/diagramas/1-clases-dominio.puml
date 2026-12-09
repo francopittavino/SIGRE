@@ -76,7 +76,7 @@ package "Espacio compartido" as PEspacio {
     tipo : TipoUbicacionCompartida
   }
 
-  class VinculoUnidad <<clase de asociación>> {
+  class VinculoUnidad {
     rol : RolUnidad
     fechaDesde
     fechaHasta [0..1]
@@ -85,7 +85,7 @@ package "Espacio compartido" as PEspacio {
   class Rubro {
     nombre
     tipo : TipoRubro
-    descripcion [0..1]
+    descripcion
     plazoDias
     activo : boolean
     fechaBaja [0..1]
@@ -121,7 +121,7 @@ package "Reclamos" as PReclamos {
 
   class VotoResolucion {
     fechaHora
-    comentario
+    comentario [0..1]
     vigente : boolean
   }
 
@@ -147,7 +147,9 @@ package "Notificaciones" as PNotif {
     asunto
     fechaHora
     intentos
+    fechaUltimoIntento [0..1]
     resultado : ResultadoEnvio
+    detalleError [0..1]
   }
 }
 
@@ -197,16 +199,18 @@ EnvioEmail "*" -- "0..1" Reclamo : sobre >
 
 ' ===================== Notas =====================
 note bottom of VinculoUnidad
-  ADR 0002: el rol es por unidad. Una unidad tiene a lo sumo
-  un propietario y un inquilino vigentes (sin fechaHasta).
-  Las fechas permiten la visibilidad del inquilino (RF-23).
+  ADR 0002: el rol es por unidad. Cada vínculo es un período;
+  la misma persona puede volver a vincularse con la unidad.
+  Una unidad tiene a lo sumo un propietario y un inquilino
+  vigentes (sin fechaHasta). Las fechas permiten la
+  visibilidad del inquilino (RF-23).
 end note
 
 note right of Reclamo
   prioridad = prioridadAsignada (o MEDIA) + 1 nivel por cada
   20 % de residentes activos adheridos, tope URGENTE (RF-27).
   /comunitario: la ubicación es una UbicacionCompartida (RF-19).
-  /vencido: abierto y fechaObjetivo < hoy (RF-35).
+  /vencido: en gestión y fechaObjetivo < hoy (RF-35).
 end note
 
 @enduml

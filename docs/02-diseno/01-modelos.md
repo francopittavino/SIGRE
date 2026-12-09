@@ -1,14 +1,16 @@
 # Modelos de datos y de diseño
 
-> Borrador de las sesiones 2026-12-07 y 2026-12-09 (Thiago), pendiente de
-> revisión del equipo. Fuente para la plantilla 03. Los modelos se derivan de los
+> Redactado en las sesiones 2026-12-07 y 2026-12-09 (Thiago) y revisado en
+> la sesión 2026-12-09 (Santiago). Fuente para la plantilla 03. Los modelos se derivan de los
 > requerimientos funcionales (`../01-requerimientos/02-requerimientos-funcionales.md`),
-> de las fichas de casos de uso y de los ADR 0002 y 0004. Si un modelo y
+> de las fichas de casos de uso y de los ADR 0002, 0004, 0007 y 0008. Si un modelo y
 > una ficha no coinciden, manda la ficha y se corrige el modelo.
 >
 > Los gráficos están en `diagramas/` (código PlantUML `.puml` e imagen
-> `.png`). Se generan con PlantUML y Graphviz:
-> `java -jar plantuml.jar -charset UTF-8 -graphvizdot <ruta a dot.exe> -tpng diagramas/*.puml`
+> `.png`). Se generan con PlantUML y Graphviz, desde la carpeta `diagramas/`:
+> `java -DPLANTUML_SECURITY_PROFILE=UNSECURE -jar plantuml.jar -charset UTF-8 -graphvizdot <ruta a dot.exe> -tpng *.puml`.
+> El perfil de seguridad permite cargar el logo (las versiones nuevas de
+> PlantUML lo bloquean) y la ruta del logo es relativa a `diagramas/`.
 
 ## 1. Listado de modelos generados
 
@@ -65,9 +67,12 @@ realizó; `Usuario.estado` indica la situación actual.
 **Propietario e inquilino: VinculoUnidad.** No hay clases `Propietario` ni
 `Inquilino`. Según el ADR 0002, el rol es una relación entre el residente y
 cada unidad, no un atributo fijo de la persona: alguien puede ser
-propietario de una unidad e inquilino de otra. Por eso se modela una clase
-de asociación `VinculoUnidad` con el `rol` y las fechas `fechaDesde` y
-`fechaHasta`. Las fechas son necesarias para la regla de visibilidad
+propietario de una unidad e inquilino de otra. Por eso se modela la clase `VinculoUnidad`
+(una entidad asociativa entre `Residente` y `Unidad`) con el `rol` y las
+fechas `fechaDesde` y `fechaHasta`. No se dibuja como clase de asociación
+de UML porque esa notación admite un solo vínculo por par residente–unidad,
+y una misma persona puede vincularse con la misma unidad más de una vez, en
+períodos distintos (por ejemplo, si se va y vuelve como inquilina). Las fechas son necesarias para la regla de visibilidad
 (RF-23): el inquilino ve solo los reclamos registrados mientras vive en la
 unidad, y el propietario los ve todos. Un vínculo vigente es el que no tiene
 `fechaHasta`; cada unidad tiene a lo sumo un propietario y un inquilino
@@ -113,13 +118,16 @@ RF-17 y RF-18), tiene dos prioridades:
 - `prioridad`: la prioridad final, que suma un nivel por cada 20 % de
   residentes activos que adhirieron, con tope Urgente (RF-27). Se guarda
   porque cada cambio debe quedar en el historial y porque el administrador
-  ordena y filtra por ella (RF-29).
+  ordena y filtra por ella (RF-29). Se recalcula solo cuando cambia algo del
+  propio reclamo: una adhesión, una categorización o el retiro de adhesiones
+  por la baja de un usuario (ADR 0007).
 
 Y dos atributos derivados:
 
 - `/comunitario`: si la ubicación es una `UbicacionCompartida` (RF-19).
-- `/vencido`: si el reclamo está abierto y ya pasó la fecha objetivo
-  (RF-35).
+- `/vencido`: si el reclamo está en gestión (Ingresado, Asignado, En curso
+  o Esperando) y ya pasó la fecha objetivo (RF-35). Un reclamo Resuelto ya
+  no está pendiente de resolución, así que no se marca como vencido.
 
 **Componentes del reclamo.** `Foto` (hasta 5), `Adhesion`,
 `VotoResolucion`, `Comentario` y `RegistroHistorial` se modelan como
@@ -127,7 +135,10 @@ composición: no tienen sentido sin el reclamo al que pertenecen.
 
 - `Adhesion` y `VotoResolucion` tienen el atributo `vigente`. Cuando se da
   de baja a un usuario, sus adhesiones y votos se retiran (RF-10), pero no
-  se borran, para no perder el rastro de quién participó.
+  se borran, para no perder el rastro de quién participó. Si el usuario es
+  reactivado y vuelve a tener una unidad, puede adherir de nuevo al mismo
+  reclamo: su adhesión vuelve a quedar vigente con la nueva fecha (ADR 0008).
+- El comentario del voto es opcional, como en el voto de CU-028.
 - `Comentario` tiene el atributo `interno`, que lo oculta a los residentes
   (RF-34).
 - `RegistroHistorial` es de solo agregado: no se modifica ni se elimina
@@ -144,8 +155,8 @@ email (cambio de email y recuperación de contraseña), con su vencimiento y
 la fecha en que se usaron.
 
 **EnvioEmail.** Registra cada email enviado, con destinatario, asunto,
-intentos y resultado, para cumplir con el registro y reintento de envíos
-(RF-41).
+intentos, fecha del último intento, resultado y, si falló, el detalle del
+error, para cumplir con el registro y reintento de envíos (RF-41, CU-038).
 
 **Lo que no se modela como clase.** Las sesiones abiertas (que CU-003,
 CU-007 y CU-008 piden cerrar) y el conteo de intentos fallidos de inicio de
@@ -168,7 +179,7 @@ está subrayada, las claves foráneas se marcan con «FK», los valores únicos
 con (UQ) y las columnas que pueden quedar vacías con (N). No fija un motor de
 base de datos ni tipos de dato, que se definen junto con la tecnología.
 
-El modelo tiene 18 tablas. Las decisiones principales son:
+El modelo tiene 17 tablas. Las decisiones principales son:
 
 **Herencia de Ubicación: tabla padre y dos tablas hijas.** `UBICACION`
 guarda lo común (espacio, tipo de ubicación, descripción, activa), y
@@ -193,7 +204,9 @@ puede volver a vincularse con la misma unidad en otro período.
 
 **ADHESION y VOTO_RESOLUCION: clave compuesta.** Su clave primaria es el par
 (reclamo, usuario). Así, la propia base de datos garantiza que cada residente
-adhiera (RF-26) y vote (CU-028) una sola vez por reclamo.
+adhiera (RF-26) y vote (CU-028) una sola vez por reclamo. Si un usuario
+reactivado vuelve a adherir, se reutiliza su fila: pasa a `vigente` y toma la
+nueva fecha (ADR 0008).
 
 **RECLAMO.** Tiene claves foráneas al autor, a la ubicación, a la unidad
 involucrada (opcional, solo en convivencia), al rubro y al rubro sugerido
@@ -202,8 +215,9 @@ prioridad final se guarda en la columna `prioridad`, además de la
 `prioridad_asignada` por el administrador. Se guarda, en lugar de calcularla
 en cada consulta, porque el listado del administrador ordena y filtra por
 prioridad (RF-29), y porque cada cambio de prioridad ya se registra en el
-historial (RF-27); se recalcula al adherir, al categorizar y al dar de baja
-a un usuario. En cambio, "comunitario" y "vencido" no se guardan: se
+historial (RF-27); se recalcula al adherir, al categorizar y al retirar
+adhesiones por la baja de un usuario, y no cuando cambia la cantidad de
+residentes activos por otros motivos (ADR 0007). En cambio, "comunitario" y "vencido" no se guardan: se
 obtienen del tipo de ubicación y de la fecha objetivo.
 
 **REGISTRO_HISTORIAL.** Tiene una relación obligatoria con el reclamo (todo
@@ -258,12 +272,16 @@ reportes de tiempos de resolución. Implementa RF-31 y el ADR 0004.
 - **Resuelto:** el problema se solucionó. Todavía admite comentarios.
 - **Cerrado, Rechazado y Cancelado:** estados finales.
 
-**Estado compuesto "En gestión".** Agrupa los cuatro estados abiertos
-(Ingresado, Asignado, En curso y Esperando). Se usa porque el autor puede
+**Estado compuesto "En gestión".** Agrupa los cuatro estados en los que el
+reclamo espera una solución (Ingresado, Asignado, En curso y Esperando). Se usa porque el autor puede
 marcar su reclamo como resuelto desde cualquiera de ellos (CU-028): en lugar
 de cuatro flechas iguales, se dibuja una sola que sale del estado compuesto.
 En los reclamos comunitarios, esta transición ocurre cuando más de la mitad
 del autor y los adherentes votaron.
+
+**Notación de las transiciones.** Cada flecha se rotula como en UML,
+`evento [guarda]`, y debajo, entre paréntesis, quién la dispara y el caso de
+uso del que sale.
 
 **Transiciones con condición.** Rechazar exige un motivo y resolver exige un
 comentario (RF-32), que además se agrega a los comentarios visibles del
@@ -290,7 +308,7 @@ una notificación por email (RF-39): los cambios de estado se notifican a los
 interesados del reclamo (RF-40), y la cancelación, al administrador
 (CU-026). El estado "Vencido" no
 es un estado del circuito: es una marca que se calcula para los reclamos
-abiertos cuya fecha objetivo ya pasó (RF-35).
+en gestión cuya fecha objetivo ya pasó (RF-35).
 
 ## 5. Trazabilidad de los modelos con los requerimientos
 
@@ -304,9 +322,9 @@ abiertos cuya fecha objetivo ya pasó (RF-35).
 | Espacio y configuración | Espacio, Ubicacion, Unidad, UbicacionCompartida, Rubro | RF-12 a RF-16 | CU-009 a CU-020 |
 | Reclamo | Reclamo / RECLAMO | RF-17 a RF-19, RF-25 | CU-021, CU-025 |
 | Sugerencia de rubro | Reclamo → rubro sugerido | RF-20 | CU-037 |
-| Prioridad | Reclamo.prioridadAsignada, prioridad | RF-27, RF-30 | CU-027, CU-031 |
+| Prioridad | Reclamo.prioridadAsignada, prioridad | RF-27, RF-30 | CU-027, CU-031, ADR 0007 |
 | Fotos | Foto / FOTO | RF-17 | CU-021 |
-| Adhesiones | Adhesion / ADHESION | RF-19, RF-26 | CU-027 |
+| Adhesiones | Adhesion / ADHESION | RF-19, RF-26 | CU-027, ADR 0008 |
 | Resolución por el autor | VotoResolucion / VOTO_RESOLUCION; transición "marcar como resuelto" | RF-28 | CU-028, ADR 0004 |
 | Comentarios | Comentario / COMENTARIO | RF-34 | CU-033 |
 | Historial inmutable | RegistroHistorial / REGISTRO_HISTORIAL | RF-36, RF-37 | CU-024, CU-034 |
@@ -317,6 +335,6 @@ abiertos cuya fecha objetivo ya pasó (RF-35).
 
 Los reportes (RF-38) no tienen una clase propia: se calculan con consultas
 sobre los reclamos, su historial (para los tiempos de resolución), sus
-rubros y sus ubicaciones. CU-002 Recuperar contraseña queda modelado
-(TokenVerificacion de tipo recuperación) aunque no se implementa
-(ADR 0006).
+rubros y sus ubicaciones. Los modelos cubren los 38 casos de uso
+especificados, también los 13 que quedan fuera del núcleo a implementar en
+el prototipo (ADR 0006), para que puedan sumarse sin rediseñar.

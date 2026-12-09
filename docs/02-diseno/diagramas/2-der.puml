@@ -121,7 +121,7 @@ entity RUBRO {
   id_espacio «FK»
   nombre
   tipo
-  descripcion (N)
+  descripcion
   plazo_dias
   activo
   fecha_baja (N)
@@ -170,7 +170,7 @@ entity VOTO_RESOLUCION {
   <u>id_usuario</u> «FK»
   --
   fecha_hora
-  comentario
+  comentario (N)
   vigente
 }
 
@@ -208,6 +208,7 @@ entity ENVIO_EMAIL {
   intentos
   fecha_ultimo_intento (N)
   resultado
+  detalle_error (N)
 }
 
 ' ===================== Relaciones =====================
