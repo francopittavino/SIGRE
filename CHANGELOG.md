@@ -35,6 +35,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
   dominio, diagrama entidad-relación y diagrama de estados del reclamo, con
   su descripción y justificación (`docs/02-diseno/`).
 - ADR 0006 (propuesta): casos de uso a implementar para la defensa.
+- Plantilla 03 "Modelos de Datos y de Diseño" completada en .docx y .pdf,
+  generada desde los .md con `scripts/generar_plantilla_03.py`.
 
 ### Changed
 
@@ -42,6 +44,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
   por unidad, convivencia, sin anonimato, prioridad por porcentaje de
   adhesiones, notificaciones y rubros precargados. ADR 0003 reemplazado
   por el 0004.
+- Modelos de la plantilla 03 corregidos según las fichas de CU (bajas y
+  reactivaciones de usuarios, bajas de ubicaciones y rubros), con
+  trazabilidad a RF y CU y diagramas renderizados con Graphviz.
 
 ### Removed
 
