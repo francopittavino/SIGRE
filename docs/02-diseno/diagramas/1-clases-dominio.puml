@@ -3,16 +3,20 @@
 ' Fuente: RF-01..RF-41 (docs/01-requerimientos/02-requerimientos-funcionales.md),
 ' fichas de CU y ADR 0002 / 0004. Modelo conceptual: sin métodos ni tipos
 ' de implementación; los atributos derivados llevan "/".
+' Las enumeraciones están en 1b-enumeraciones.puml.
+' Render (con Graphviz): java -jar plantuml.jar -charset UTF-8 -tpng *.puml
 !include _estilo.iuml
-!pragma layout smetana
 
 $titulo("Diagrama de clases del dominio")
 hide circle
 hide empty members
 top to bottom direction
+skinparam linetype polyline
+skinparam nodesep 30
+skinparam ranksep 50
 
 ' ===================== Usuarios y acceso =====================
-package "Usuarios y acceso" {
+package "Usuarios y acceso" as PUsuarios {
   abstract class Usuario {
     tipoDocumento : TipoDocumento
     numeroDocumento
@@ -22,11 +26,15 @@ package "Usuarios y acceso" {
     email
     contrasenaHash
     estado : EstadoUsuario
-    fechaBaja [0..1]
-    motivoBaja [0..1]
   }
   class Administrador
   class Residente
+
+  class MovimientoUsuario {
+    tipo : TipoMovimiento
+    fechaHora
+    motivo [0..1]
+  }
 
   class Invitacion {
     email
@@ -46,23 +54,21 @@ package "Usuarios y acceso" {
   }
 }
 
-Usuario <|-- Administrador
-Usuario <|-- Residente
-
 ' ===================== Espacio =====================
-package "Espacio compartido" {
+package "Espacio compartido" as PEspacio {
   class Espacio {
     nombre
   }
 
   abstract class Ubicacion {
-    descripcion
+    descripcion [0..1]
     activa : boolean
+    fechaBaja [0..1]
   }
   class Unidad {
     identificador
     tipo : TipoUnidad
-    pisoSector
+    pisoSector [0..1]
     propietarioReside : boolean
   }
   class UbicacionCompartida {
@@ -79,29 +85,15 @@ package "Espacio compartido" {
   class Rubro {
     nombre
     tipo : TipoRubro
-    descripcion
+    descripcion [0..1]
     plazoDias
     activo : boolean
+    fechaBaja [0..1]
   }
 }
 
-Ubicacion <|-- Unidad
-Ubicacion <|-- UbicacionCompartida
-
-Espacio "1" *-- "*" Ubicacion
-Espacio "1" *-- "*" Rubro
-Espacio "1" -- "1" Administrador : administra >
-
-Residente "1" -- "*" VinculoUnidad
-VinculoUnidad "*" -- "1" Unidad
-
-Administrador "1" -- "*" Invitacion : envía >
-Invitacion "*" -- "1" Unidad : para >
-Invitacion "*" -- "0..1" Residente : genera >
-Usuario "1" -- "*" TokenVerificacion
-
 ' ===================== Reclamos =====================
-package "Reclamos" {
+package "Reclamos" as PReclamos {
   class Reclamo {
     numero
     titulo
@@ -110,9 +102,9 @@ package "Reclamos" {
     estado : EstadoReclamo
     esConvivencia : boolean
     prioridadAsignada : Prioridad [0..1]
+    prioridad : Prioridad
     fechaObjetivo [0..1]
     /comunitario : boolean
-    /prioridad : Prioridad
     /vencido : boolean
   }
 
@@ -144,10 +136,44 @@ package "Reclamos" {
     tipoEvento : TipoEvento
     estadoAnterior : EstadoReclamo [0..1]
     estadoNuevo : EstadoReclamo [0..1]
-    detalle
+    detalle [0..1]
   }
 }
 
+' ===================== Notificaciones =====================
+package "Notificaciones" as PNotif {
+  class EnvioEmail {
+    destinatario
+    asunto
+    fechaHora
+    intentos
+    resultado : ResultadoEnvio
+  }
+}
+
+' ===================== Relaciones =====================
+' Generalizaciones
+Usuario <|-- Administrador
+Usuario <|-- Residente
+Ubicacion <|-- Unidad
+Ubicacion <|-- UbicacionCompartida
+
+' Usuarios y acceso
+Usuario "1" -- "*" MovimientoUsuario : registra >
+Administrador "1" -- "*" MovimientoUsuario : realiza >
+Usuario "1" -- "*" TokenVerificacion
+Administrador "1" -- "*" Invitacion : envía >
+Invitacion "*" -- "0..1" Residente : genera >
+
+' Espacio
+Administrador "1" -- "1" Espacio : administra >
+Espacio "1" *-- "*" Ubicacion
+Espacio "1" *-- "*" Rubro
+Residente "1" -- "*" VinculoUnidad
+VinculoUnidad "*" -- "1" Unidad
+Invitacion "*" -- "1" Unidad : para >
+
+' Reclamos
 Residente "1" -- "*" Reclamo : registra >
 Reclamo "*" -- "1" Ubicacion : sobre >
 Reclamo "*" -- "0..1" Unidad : unidad involucrada >
@@ -165,40 +191,22 @@ VotoResolucion "*" -- "1" Residente
 Comentario "*" -- "1" Usuario : autor >
 RegistroHistorial "*" -- "0..1" Usuario : autor >
 
-' ===================== Notificaciones =====================
-package "Notificaciones" {
-  class EnvioEmail {
-    destinatario
-    asunto
-    fechaHora
-    intentos
-    resultado : ResultadoEnvio
-  }
-}
+' Notificaciones
 EnvioEmail "*" -- "0..1" Usuario : para >
 EnvioEmail "*" -- "0..1" Reclamo : sobre >
 
-
-' Ayudas de layout (no son relaciones del modelo)
-Usuario -[hidden]right- Reclamo
-Reclamo -[hidden]down- Ubicacion
-
+' ===================== Notas =====================
 note bottom of VinculoUnidad
   ADR 0002: el rol es por unidad. Una unidad tiene a lo sumo
-  un propietario y un inquilino vigentes (fechaHasta vacía).
+  un propietario y un inquilino vigentes (sin fechaHasta).
   Las fechas permiten la visibilidad del inquilino (RF-23).
 end note
 
 note right of Reclamo
-  /comunitario: la ubicación es una UbicacionCompartida.
-  /prioridad: prioridadAsignada (o MEDIA) + 1 nivel por
-  cada 20 % de residentes activos adheridos, tope URGENTE.
-  /vencido: abierto y fechaObjetivo < hoy.
-end note
-
-note bottom of RegistroHistorial
-  Solo agregado: no se modifica ni se elimina (RF-36).
-  Autor vacío = sistema (cierre automático) o mayoría.
+  prioridad = prioridadAsignada (o MEDIA) + 1 nivel por cada
+  20 % de residentes activos adheridos, tope URGENTE (RF-27).
+  /comunitario: la ubicación es una UbicacionCompartida (RF-19).
+  /vencido: abierto y fechaObjetivo < hoy (RF-35).
 end note
 
 @enduml

@@ -29,4 +29,7 @@ que queda especificada pero no se implementa.
 - Se implementan 37 de los 38 CU.
 - RF-02 queda especificado y fuera de la implementación; el token de
   verificación se sigue usando para el cambio de email (CU-003).
+- CU-007 Modificar usuario se implementa sin la opción de reiniciar el
+  contador mensual de solicitudes de recuperación (parte de RF-09), que
+  solo tiene sentido con CU-002.
 - Respuesta a la docente: se implementan todos los CU salvo CU-002.

@@ -1,7 +1,6 @@
 @startuml 1b-enumeraciones
 ' Modelo 1 de la plantilla 03: enumeraciones usadas en el diagrama de clases.
 !include _estilo.iuml
-!pragma layout smetana
 
 $titulo("Diagrama de clases: enumeraciones")
 hide circle
@@ -54,6 +53,10 @@ enum TipoUbicacionCompartida {
 enum TipoDocumento {
   DNI
   PASAPORTE
+}
+enum TipoMovimiento {
+  BAJA
+  REACTIVACION
 }
 enum TipoToken {
   RECUPERACION_CONTRASENA

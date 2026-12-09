@@ -1,18 +1,22 @@
 @startuml 2-der
 ' Modelo 2 de la plantilla 03: diagrama entidad-relación (modelo lógico
 ' relacional, notación pata de gallo). Se deriva de 1-clases-dominio.puml.
-' Decisiones (sesión 2026-12-07):
+' Decisiones (sesiones 2026-12-07 y 2026-12-09):
 '   - Ubicación: tabla padre UBICACION + UNIDAD / UBICACION_COMPARTIDA (PK = FK).
 '   - Usuario: una sola tabla USUARIO con columna "tipo" (ADMINISTRADOR / RESIDENTE).
 '   - La prioridad final del reclamo se guarda; "comunitario" y "vencido" se derivan.
+'   - Bajas: historial de bajas/reactivaciones de usuarios en MOVIMIENTO_USUARIO;
+'     UBICACION y RUBRO guardan fecha y administrador de su baja definitiva.
 '   - Las enumeraciones se guardan como columnas con valores fijos (ver 1b-enumeraciones).
 ' Convención: PK subrayada; FK con «FK»; UQ = único; N = admite nulo.
 !include _estilo.iuml
-!pragma layout smetana
 
 $titulo("Diagrama entidad-relación")
 hide circle
 top to bottom direction
+skinparam linetype polyline
+skinparam nodesep 35
+skinparam ranksep 70
 
 ' ===================== Usuarios y acceso =====================
 entity USUARIO {
@@ -27,9 +31,16 @@ entity USUARIO {
   email (UQ)
   contrasena_hash
   estado
-  fecha_baja (N)
-  motivo_baja (N)
-  id_admin_baja «FK» (N)
+}
+
+entity MOVIMIENTO_USUARIO {
+  <u>id</u>
+  --
+  id_usuario «FK»
+  id_administrador «FK»
+  tipo
+  fecha_hora
+  motivo (N)
 }
 
 entity TOKEN_VERIFICACION {
@@ -74,6 +85,8 @@ entity UBICACION {
   tipo_ubicacion
   descripcion (N)
   activa
+  fecha_baja (N)
+  id_admin_baja «FK» (N)
 }
 
 entity UNIDAD {
@@ -111,6 +124,8 @@ entity RUBRO {
   descripcion (N)
   plazo_dias
   activo
+  fecha_baja (N)
+  id_admin_baja «FK» (N)
 }
 
 ' ===================== Reclamos =====================
@@ -198,7 +213,10 @@ entity ENVIO_EMAIL {
 ' ===================== Relaciones =====================
 ' Usuarios y acceso
 USUARIO ||--o{ TOKEN_VERIFICACION
-USUARIO |o--o{ USUARIO : da de baja
+USUARIO ||--o{ MOVIMIENTO_USUARIO : afectado
+USUARIO ||--o{ MOVIMIENTO_USUARIO : realiza
+USUARIO |o--o{ UBICACION : da de baja
+USUARIO |o--o{ RUBRO : da de baja
 USUARIO ||--o{ INVITACION : envía
 USUARIO |o--o| INVITACION : genera
 UNIDAD ||--o{ INVITACION

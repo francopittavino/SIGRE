@@ -1,13 +1,14 @@
 # Modelos de datos y de diseño
 
-> Borrador de la sesión 2026-12-07 (Thiago), pendiente de revisión del
-> equipo. Fuente para la plantilla 03. Los modelos se derivan de los
+> Borrador de las sesiones 2026-12-07 y 2026-12-09 (Thiago), pendiente de
+> revisión del equipo. Fuente para la plantilla 03. Los modelos se derivan de los
 > requerimientos funcionales (`../01-requerimientos/02-requerimientos-funcionales.md`),
 > de las fichas de casos de uso y de los ADR 0002 y 0004. Si un modelo y
 > una ficha no coinciden, manda la ficha y se corrige el modelo.
 >
 > Los gráficos están en `diagramas/` (código PlantUML `.puml` e imagen
-> `.png`).
+> `.png`). Se generan con PlantUML y Graphviz:
+> `java -jar plantuml.jar -charset UTF-8 -graphvizdot <ruta a dot.exe> -tpng diagramas/*.puml`
 
 ## 1. Listado de modelos generados
 
@@ -51,8 +52,15 @@ tiene unidades ni registra reclamos; el residente registra reclamos, adhiere
 y vota, pero no administra. Modelarlo con subclases deja estas
 restricciones visibles en el diagrama: las asociaciones de reclamos,
 adhesiones y votos salen de `Residente`, y la de administrar el espacio sale
-de `Administrador`. Los datos de la baja (fecha y motivo) quedan en
-`Usuario` porque la baja no es definitiva (CU-039).
+de `Administrador`.
+
+**MovimientoUsuario.** La baja de un usuario no es definitiva: puede
+revertirse (CU-039) y repetirse. Las fichas piden registrar tanto la baja
+(con motivo, fecha y administrador, CU-008) como la reactivación (con fecha y
+administrador, CU-039). Si esos datos fueran atributos de `Usuario`, cada
+movimiento pisaría al anterior. Por eso cada baja o reactivación es un
+`MovimientoUsuario`, asociado al usuario afectado y al administrador que la
+realizó; `Usuario.estado` indica la situación actual.
 
 **Propietario e inquilino: VinculoUnidad.** No hay clases `Propietario` ni
 `Inquilino`. Según el ADR 0002, el rol es una relación entre el residente y
@@ -78,7 +86,17 @@ reside; la ubicación compartida tiene nombre y tipo), pero el reclamo, el
 historial por ubicación (CU-034) y la baja lógica las tratan igual. Por eso
 se usa una clase abstracta `Ubicacion` con dos subclases, y el reclamo se
 asocia a `Ubicacion`. Que un reclamo sea comunitario no se guarda: se deriva
-de que su ubicación sea compartida.
+de que su ubicación sea compartida (RF-19). CU-021 habla de registrar "la
+indicación de comunitario", pero derivarla es equivalente, porque la
+ubicación de un reclamo no se puede modificar (RF-25).
+
+**Bajas de ubicaciones y rubros.** A diferencia de los usuarios, la baja de
+una unidad, una ubicación compartida o un rubro es definitiva: no se
+reactivan (CU-012, CU-016, CU-020). Por eso alcanza con el atributo
+`activa`/`activo` y la `fechaBaja`; el administrador que la realizó, que
+las fichas también piden registrar, aparece como clave foránea en el DER.
+No se eliminan, porque sus reclamos e historial deben seguir siendo
+consultables (RF-16).
 
 **Rubro.** Tiene tipo (Mantenimiento o Convivencia), porque la IA sugiere
 solo rubros del tipo que corresponde, y un plazo en días que sirve para
@@ -88,13 +106,18 @@ que confirma el administrador. Se guardan los dos para poder registrar en el
 historial cuándo el administrador cambió la sugerencia (RF-36).
 
 **Reclamo.** Es la clase central. Además de sus datos (número, título,
-descripción, fecha, estado, si es de convivencia y la unidad involucrada),
-tiene tres atributos derivados:
+descripción, fecha, estado, si es de convivencia y la unidad involucrada,
+RF-17 y RF-18), tiene dos prioridades:
 
-- `/comunitario`: si la ubicación es una `UbicacionCompartida`.
-- `/prioridad`: la prioridad asignada por el administrador (o Media si no
-  fue categorizado), más un nivel por cada 20 % de residentes activos que
-  adhirieron, con tope Urgente (RF-27).
+- `prioridadAsignada`: la que fija el administrador al categorizar (RF-30).
+- `prioridad`: la prioridad final, que suma un nivel por cada 20 % de
+  residentes activos que adhirieron, con tope Urgente (RF-27). Se guarda
+  porque cada cambio debe quedar en el historial y porque el administrador
+  ordena y filtra por ella (RF-29).
+
+Y dos atributos derivados:
+
+- `/comunitario`: si la ubicación es una `UbicacionCompartida` (RF-19).
 - `/vencido`: si el reclamo está abierto y ya pasó la fecha objetivo
   (RF-35).
 
@@ -124,6 +147,13 @@ la fecha en que se usaron.
 intentos y resultado, para cumplir con el registro y reintento de envíos
 (RF-41).
 
+**Lo que no se modela como clase.** Las sesiones abiertas (que CU-003,
+CU-007 y CU-008 piden cerrar) y el conteo de intentos fallidos de inicio de
+sesión por email y dispositivo (CU-001, RF-01) son mecanismos técnicos de
+seguridad, no conceptos del dominio. Se resuelven en la etapa de diseño
+técnico, según la tecnología que se elija, y por eso no aparecen en el
+diagrama de clases ni en el DER.
+
 ## 3. Modelo 2: Diagrama entidad-relación
 
 ### 3.1 Gráfico
@@ -138,7 +168,7 @@ está subrayada, las claves foráneas se marcan con «FK», los valores únicos
 con (UQ) y las columnas que pueden quedar vacías con (N). No fija un motor de
 base de datos ni tipos de dato, que se definen junto con la tecnología.
 
-El modelo tiene 17 tablas. Las decisiones principales son:
+El modelo tiene 18 tablas. Las decisiones principales son:
 
 **Herencia de Ubicación: tabla padre y dos tablas hijas.** `UBICACION`
 guarda lo común (espacio, tipo de ubicación, descripción, activa), y
@@ -181,13 +211,24 @@ reclamo tiene al menos el registro de su alta) y una opcional con el autor.
 Su inmutabilidad (RF-36) se garantiza desde la aplicación, que solo inserta
 registros, y puede reforzarse con permisos de la base de datos.
 
-**Bajas lógicas.** `USUARIO` (estado, fecha y motivo de la baja, y el
-administrador que la hizo, en `id_admin_baja`), `UBICACION` (`activa`) y
-`RUBRO` (`activo`) no se borran: se desactivan, para que los reclamos y el
-historial sigan siendo consultables (RF-16).
+**Bajas lógicas.** Usuarios, ubicaciones y rubros no se borran: se
+desactivan, para que los reclamos y el historial sigan siendo consultables
+(RF-16).
+
+- `USUARIO` guarda su `estado` actual, y cada baja o reactivación queda en
+  `MOVIMIENTO_USUARIO`, con el tipo, la fecha y hora, el motivo (obligatorio
+  en las bajas) y el administrador que la hizo (CU-008, CU-039). La tabla
+  tiene dos relaciones con `USUARIO`: el usuario afectado y el administrador.
+- `UBICACION` y `RUBRO` guardan `activa`/`activo`, `fecha_baja` e
+  `id_admin_baja`, porque su baja es definitiva y se registra una sola vez
+  (CU-012, CU-016, CU-020).
+- Por la misma razón, el identificador de una unidad y el nombre de una
+  ubicación o un rubro no tienen restricción de único en la tabla: solo deben
+  ser únicos entre los activos (RF-12 a RF-14), así que pueden reutilizarse
+  después de una baja. Esa regla se valida en la aplicación.
 
 **Enumeraciones.** Los estados, prioridades, roles y tipos se guardan como
-columnas con un conjunto fijo de valores (los de `1b-enumeraciones`), sin
+columnas con un conjunto fijo de valores (los del diagrama de enumeraciones), sin
 tablas de catálogo, porque no son configurables por el usuario. Los rubros sí
 son una tabla, porque el administrador los da de alta y los modifica.
 
@@ -225,11 +266,16 @@ En los reclamos comunitarios, esta transición ocurre cuando más de la mitad
 del autor y los adherentes votaron.
 
 **Transiciones con condición.** Rechazar exige un motivo y resolver exige un
-comentario (RF-32), porque son las decisiones que más afectan al residente.
-Según RF-31, solo se puede rechazar desde Ingresado o Asignado, es decir,
-antes de que empiece el trabajo. La cancelación solo es posible desde
-Ingresado y sin adhesiones (CU-026), o automáticamente al dar de baja al
-autor (CU-008).
+comentario (RF-32), que además se agrega a los comentarios visibles del
+reclamo (CU-032). Según RF-31, solo se puede rechazar desde Ingresado o
+Asignado, es decir, antes de que empiece el trabajo. La cancelación solo es
+posible desde Ingresado y sin adhesiones, ya sea por el autor (CU-026) o
+automáticamente al dar de baja al autor (CU-008).
+
+**Recategorización.** En Asignado, En curso y Esperando, el administrador
+puede volver a categorizar el reclamo (cambiar rubro, prioridad o fecha
+objetivo) sin que cambie de estado (CU-031). Como no es una transición, se
+indica en una nota del estado compuesto.
 
 **Cierre automático y sin reapertura.** Un reclamo Resuelto pasa a Cerrado a
 los 7 días, en el proceso diario de las 00:00 hs (CU-036, actor Tiempo).
@@ -240,6 +286,37 @@ detectar problemas recurrentes (RF-37).
 
 **Efectos de cada transición.** Toda transición genera un registro en el
 historial del reclamo con fecha, autor, estado anterior y nuevo (RF-36), y
-una notificación por email a los interesados (RF-40). El estado "Vencido" no
+una notificación por email (RF-39): los cambios de estado se notifican a los
+interesados del reclamo (RF-40), y la cancelación, al administrador
+(CU-026). El estado "Vencido" no
 es un estado del circuito: es una marca que se calcula para los reclamos
 abiertos cuya fecha objetivo ya pasó (RF-35).
+
+## 5. Trazabilidad de los modelos con los requerimientos
+
+| Elemento del modelo | Clases / tablas / estados | RF | CU / ADR |
+|---|---|---|---|
+| Usuarios y roles | Usuario, Administrador, Residente / USUARIO | RF-04, RF-06 | CU-004, CU-006 |
+| Rol por unidad | VinculoUnidad / VINCULO_UNIDAD | RF-06, RF-23 | ADR 0002, CU-011 |
+| Invitaciones | Invitacion / INVITACION | RF-08 | CU-005, CU-006 |
+| Enlaces por email | TokenVerificacion / TOKEN_VERIFICACION | RF-02, RF-03 | CU-002, CU-003 |
+| Bajas y reactivaciones | MovimientoUsuario / MOVIMIENTO_USUARIO | RF-10, RF-11 | CU-008, CU-039 |
+| Espacio y configuración | Espacio, Ubicacion, Unidad, UbicacionCompartida, Rubro | RF-12 a RF-16 | CU-009 a CU-020 |
+| Reclamo | Reclamo / RECLAMO | RF-17 a RF-19, RF-25 | CU-021, CU-025 |
+| Sugerencia de rubro | Reclamo → rubro sugerido | RF-20 | CU-037 |
+| Prioridad | Reclamo.prioridadAsignada, prioridad | RF-27, RF-30 | CU-027, CU-031 |
+| Fotos | Foto / FOTO | RF-17 | CU-021 |
+| Adhesiones | Adhesion / ADHESION | RF-19, RF-26 | CU-027 |
+| Resolución por el autor | VotoResolucion / VOTO_RESOLUCION; transición "marcar como resuelto" | RF-28 | CU-028, ADR 0004 |
+| Comentarios | Comentario / COMENTARIO | RF-34 | CU-033 |
+| Historial inmutable | RegistroHistorial / REGISTRO_HISTORIAL | RF-36, RF-37 | CU-024, CU-034 |
+| Circuito de estados | Diagrama de estados; Reclamo.estado | RF-31 a RF-33, RF-35 | CU-031, CU-032, CU-036 |
+| Visibilidad | VinculoUnidad (fechas), Reclamo (autor, ubicación, unidad involucrada) | RF-21 a RF-24 | CU-022 a CU-024 |
+| Reportes | Reclamo, RegistroHistorial, Rubro, Ubicacion (consultas) | RF-38 | CU-035 |
+| Notificaciones | EnvioEmail / ENVIO_EMAIL | RF-39 a RF-41 | CU-038 |
+
+Los reportes (RF-38) no tienen una clase propia: se calculan con consultas
+sobre los reclamos, su historial (para los tiempos de resolución), sus
+rubros y sus ubicaciones. CU-002 Recuperar contraseña queda modelado
+(TokenVerificacion de tipo recuperación) aunque no se implementa
+(ADR 0006).
